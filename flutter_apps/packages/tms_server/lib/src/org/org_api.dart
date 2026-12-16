@@ -1,5 +1,6 @@
 import '../common/activity.dart';
 import '../db/database.dart';
+import '../http/api_error.dart';
 import '../http/router.dart';
 import '../http/validate.dart';
 import '../util.dart';
@@ -28,9 +29,21 @@ class OrgApi {
     r.get('/api/devices', Access.admin, (req) => const []);
     r.delete('/api/devices/{id}', Access.admin, (req) => Reply.noContent);
     // No update checks: new versions are shared as APKs.
-    r.get('/api/app/releases/{app}', Access.public, (req) => {'app': req.param('app')});
-    // No push service on a phone: the apps get notifications by polling.
-    r.post('/api/push/token', Access.user, (req) => Reply.noContent);
+    r.get('/api/app/releases/{app}', Access.public, (req) {
+      final app = req.param('app');
+      if (app != 'admin' && app != 'tenant') throw ApiError.notFound('App');
+      return {'app': app};
+    });
+    // No push service on a phone: the apps get notifications by polling. Kept as harmless stubs.
+    r.post('/api/push/token', Access.user, (req) async {
+      final body = await req.json();
+      final c = Check(body)
+        ..notBlank('token')
+        ..size('token', max: 512)
+        ..size('platform', max: 30);
+      c.done();
+      return {'id': newId(), 'app': req.user.isTenant ? 'TENANT' : 'ADMIN', 'platform': c.text('platform')};
+    });
     r.delete('/api/push/token', Access.user, (req) => Reply.noContent);
   }
 

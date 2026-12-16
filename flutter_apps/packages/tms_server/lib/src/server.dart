@@ -15,7 +15,13 @@ import 'finance/payments_api.dart';
 import 'finance/rent_api.dart';
 import 'http/api_error.dart';
 import 'http/router.dart';
+import 'operations/daily_jobs.dart';
+import 'operations/expenses_api.dart';
+import 'operations/inbox_api.dart';
+import 'operations/maintenance_api.dart';
+import 'operations/portal_api.dart';
 import 'org/org_api.dart';
+import 'reports/reports_api.dart';
 import 'rentals/agreements_api.dart';
 import 'rentals/properties_api.dart';
 import 'rentals/tenants_api.dart';
@@ -47,6 +53,13 @@ class TmsServer {
     rent = RentApi(db, audit, notifications, views)..register(router);
     payments = PaymentsApi(db, audit, notifications, views, rent)..register(router);
     DashboardApi(db, views).register(router);
+
+    final expenses = ExpensesApi(db, audit, views)..register(router);
+    MaintenanceApi(db, audit, notifications, views, files).register(router);
+    InboxApi(db).register(router);
+    PortalApi(db, views, payments, files).register(router);
+    ReportsApi(db, views, expenses).register(router);
+    jobs = DailyJobs(db, agreements, rent);
   }
 
   /// Opens the database at [dbPath] (`:memory:` for tests); uploaded files go under [filesDir].
@@ -65,6 +78,7 @@ class TmsServer {
   late final AgreementsApi agreements;
   late final RentApi rent;
   late final PaymentsApi payments;
+  late final DailyJobs jobs;
   late final Router router;
   HttpServer? _http;
 
@@ -101,11 +115,13 @@ class TmsServer {
   Future<void> listen({int port = 8980}) async {
     _http = await shelf_io.serve(handler, InternetAddress.anyIPv4, port, shared: true);
     _http!.autoCompress = true;
+    jobs.start();
   }
 
   int? get port => _http?.port;
 
   Future<void> close() async {
+    jobs.stop();
     await _http?.close(force: true);
     _http = null;
     db.close();
