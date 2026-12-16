@@ -13,8 +13,13 @@ dependencies:
   shared_preferences: ^2.3.2
   intl: ^0.20.2
   file_picker: ^10.3.3
+  path_provider: ^2.1.4
+  # Native SQLite for the phone server (server-mode builds).
+  sqlite3_flutter_libs: ^0.5.32
   tms_core:
     path: packages/tms_core
+  tms_server:
+    path: packages/tms_server
 
 dev_dependencies:
   flutter_test:

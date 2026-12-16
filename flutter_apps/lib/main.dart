@@ -8,6 +8,7 @@ import 'l10n/bn_admin_b.dart';
 import 'l10n/bn_vendor.dart';
 import 'screens/home_shell.dart';
 import 'screens/signup_screen.dart';
+import 'server_mode.dart';
 import 'vendor/vendor_screens.dart';
 
 const _bnMain = {
@@ -19,6 +20,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLocale.instance.load();
   registerBangla({...bnAdminA, ...bnAdminB, ...bnVendor, ..._bnMain});
+  if (serverMode) await startLocalServer();
   final session = Session(AppKind.admin)..start();
   runApp(
     MultiProvider(
