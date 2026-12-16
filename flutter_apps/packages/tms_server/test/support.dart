@@ -16,7 +16,10 @@ void useSystemSqlite() {
 class TestServer {
   TestServer() : server = TmsServer.open(dbPath: ':memory:', filesDir: Directory.systemTemp.path);
 
-  final TmsServer server;
+  /// A server on a real database file, as on the phone.
+  TestServer.onDisk(String dbPath, String filesDir) : server = TmsServer.open(dbPath: dbPath, filesDir: filesDir);
+
+  TmsServer server;
 
   Future<Res> call(String method, String path, {Object? body, String? token}) async {
     final response = await server.handler(Request(

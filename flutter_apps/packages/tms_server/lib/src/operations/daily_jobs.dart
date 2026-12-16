@@ -11,11 +11,14 @@ import '../util.dart';
 /// Runs at start-up and then once a day after 00:15 while the server is running. Every step is
 /// safe to repeat (status checks and de-duplicated notifications).
 class DailyJobs {
-  DailyJobs(this.db, this.agreements, this.rent);
+  DailyJobs(this.db, this.agreements, this.rent, {this.afterRun});
 
   final Db db;
   final AgreementsApi agreements;
   final RentApi rent;
+
+  /// Runs after the day's work (the automatic backup).
+  final void Function()? afterRun;
 
   Timer? _timer;
   Day? _lastRun;
@@ -49,6 +52,11 @@ class DailyJobs {
       });
     } catch (e, st) {
       stderr.writeln('TMS daily job failed: $e\n$st');
+    }
+    try {
+      afterRun?.call();
+    } catch (e, st) {
+      stderr.writeln('TMS daily backup failed: $e\n$st');
     }
   }
 }

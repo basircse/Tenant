@@ -51,13 +51,16 @@ class TenantManagementApp extends StatelessWidget {
       home = LoginScreen(
         title: tr('TMS Admin'),
         icon: Icons.apartment,
-        footer: Builder(
-          builder: (context) => OutlinedButton.icon(
-            icon: const Icon(Icons.add_business_outlined),
-            label: Text(tr('Register your business')),
-            onPressed: () => push(context, const SignupScreen()),
-          ),
-        ),
+        // Only the server phone sets up the business (or a development build that can pick a server).
+        footer: !serverMode && !ServerConfig.canChange
+            ? null
+            : Builder(
+                builder: (context) => OutlinedButton.icon(
+                  icon: const Icon(Icons.add_business_outlined),
+                  label: Text(tr('Register your business')),
+                  onPressed: () => push(context, const SignupScreen()),
+                ),
+              ),
       );
     } else if (me.mustChangePassword) {
       home = const ChangePasswordScreen(forced: true);

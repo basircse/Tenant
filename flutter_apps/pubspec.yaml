@@ -13,6 +13,7 @@ dependencies:
   shared_preferences: ^2.3.2
   intl: ^0.20.2
   file_picker: ^10.3.3
+  flutter_foreground_task: ^9.1.0
   path_provider: ^2.1.4
   # Native SQLite for the phone server (server-mode builds).
   sqlite3_flutter_libs: ^0.5.32

@@ -22,6 +22,7 @@ import 'operations/maintenance_api.dart';
 import 'operations/portal_api.dart';
 import 'org/org_api.dart';
 import 'reports/reports_api.dart';
+import 'server_admin.dart';
 import 'rentals/agreements_api.dart';
 import 'rentals/properties_api.dart';
 import 'rentals/tenants_api.dart';
@@ -33,7 +34,7 @@ import 'util.dart';
 /// a SQLite file. The admin app on the server phone talks to it at `http://127.0.0.1:<port>`;
 /// other phones reach it over Tailscale (or the local Wi-Fi).
 class TmsServer {
-  TmsServer._(this.db, this.filesDir) {
+  TmsServer._(this.db, this.dbPath, this.filesDir) {
     final secret = db.setting('jwt_secret') ?? _newSecret();
     jwt = Jwt(base64.decode(secret));
     audit = Audit(db);
@@ -59,15 +60,21 @@ class TmsServer {
     InboxApi(db).register(router);
     PortalApi(db, views, payments, files).register(router);
     ReportsApi(db, views, expenses).register(router);
-    jobs = DailyJobs(db, agreements, rent);
+    admin = ServerAdmin(db, dbPath, filesDir)..register(router, () => port ?? 0);
+    jobs = DailyJobs(db, agreements, rent, afterRun: admin.dailyBackup);
   }
 
   /// Opens the database at [dbPath] (`:memory:` for tests); uploaded files go under [filesDir].
-  factory TmsServer.open({required String dbPath, required String filesDir}) =>
-      TmsServer._(Db.open(dbPath), filesDir);
+  /// A restore staged by the last server run is applied first.
+  factory TmsServer.open({required String dbPath, required String filesDir}) {
+    if (dbPath != ':memory:') ServerAdmin.applyPendingRestore(dbPath, filesDir);
+    return TmsServer._(Db.open(dbPath), dbPath, filesDir);
+  }
 
   final Db db;
+  final String dbPath;
   final String filesDir;
+  late final ServerAdmin admin;
   late final Jwt jwt;
   late final Audit audit;
   late final Notifications notifications;

@@ -35,7 +35,7 @@ class FileStore {
 
   /// Reads a multipart/form-data request. A missing `file` part is a 400, an oversized
   /// request a 413, as on the cloud server.
-  static Future<Upload> read(Req req) async {
+  static Future<Upload> read(Req req, {int limit = maxBytes + 1024 * 1024}) async {
     final type = req.raw.headers['content-type'];
     final boundary = type == null ? null : MediaType.parse(type).parameters['boundary'];
     if (type == null || !type.toLowerCase().startsWith('multipart/form-data') || boundary == null) {
@@ -53,7 +53,7 @@ class FileStore {
         final builder = BytesBuilder(copy: false);
         await for (final chunk in part) {
           total += chunk.length;
-          if (total > maxBytes + 1024 * 1024) throw _tooLarge();
+          if (total > limit) throw _tooLarge();
           builder.add(chunk);
         }
         if (name == 'file' && bytes == null) {
